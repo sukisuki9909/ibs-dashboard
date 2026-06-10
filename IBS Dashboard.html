@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="IBS Dashboard">
+<meta name="theme-color" content="#111827">
+<title>IBS Dashboard</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  :root{
+    --gold:#B8952A;--dark:#111827;--charcoal:#1F2937;
+    --red:#DC2626;--green:#16A34A;--purple:#7C3AED;
+    --safe-top:env(safe-area-inset-top,0px);
+    --safe-bottom:env(safe-area-inset-bottom,0px);
+  }
+  body{font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif;
+    background:#F7F7F5;color:#111;min-height:100vh;overscroll-behavior:none}
+  button{cursor:pointer;border:none;font-family:inherit}
+  textarea{font-family:inherit}
+  a{color:inherit}
+
+  /* ── Header ── */
+  #header{background:var(--dark);padding:calc(14px + var(--safe-top)) 16px 12px;
+    border-bottom:3px solid var(--gold);position:sticky;top:0;z-index:100}
+  #header-row{display:flex;justify-content:space-between;align-items:flex-start}
+  #header-eyebrow{font-size:9px;color:var(--gold);font-weight:800;
+    letter-spacing:.14em;margin-bottom:4px}
+  #header-title{font-size:18px;font-weight:900;color:#fff;line-height:1}
+  #days-out{font-size:28px;font-weight:900;color:var(--gold);line-height:1;text-align:right}
+  #days-label{font-size:9px;color:#9CA3AF;font-weight:600;text-align:right}
+  #progress-row{display:flex;justify-content:space-between;margin:10px 0 4px}
+  #progress-row span{font-size:9px;color:#9CA3AF}
+  #progress-bar{height:5px;background:#374151;border-radius:3px}
+  #progress-fill{height:100%;border-radius:3px;transition:width .3s}
+  #next-action-banner{margin-top:10px;background:rgba(220,38,38,.15);
+    border:1px solid rgba(220,38,38,.4);border-radius:7px;padding:8px 10px}
+  #nab-label{font-size:8px;color:#FCA5A5;font-weight:800;letter-spacing:.08em;margin-bottom:3px}
+  #nab-title{font-size:11px;color:#fff;font-weight:700}
+  #nab-meta{font-size:9px;color:#9CA3AF;margin-top:2px}
+
+  /* ── Tabs ── */
+  #tabs{display:flex;background:#fff;border-bottom:1px solid #E5E7EB;
+    position:sticky;top:calc(var(--header-h,120px));z-index:99}
+  .tab-btn{flex:1;padding:10px 2px;border:none;background:transparent;
+    font-size:10px;font-weight:600;color:#6B7280;
+    border-bottom:2px solid transparent;letter-spacing:.04em;transition:all .12s}
+  .tab-btn.active{font-weight:800;color:var(--gold);
+    background:var(--dark);border-bottom-color:var(--gold)}
+
+  /* ── Scroll area ── */
+  #content{padding:12px 14px calc(80px + var(--safe-bottom));overflow-y:auto}
+
+  /* ── Urgent block ── */
+  .urgent-block{background:#FEE2E2;border:1.5px solid var(--red);
+    border-radius:8px;padding:10px 12px;margin-bottom:12px}
+  .urgent-label{font-size:9px;font-weight:800;color:var(--red);
+    letter-spacing:.08em;margin-bottom:6px}
+  .urgent-row{display:flex;align-items:flex-start;gap:8px;margin-bottom:6px}
+  .urgent-row:last-child{margin-bottom:0}
+  .urgent-row input[type=checkbox]{width:14px;height:14px;
+    accent-color:var(--red);flex-shrink:0;margin-top:2px;cursor:pointer}
+  .urgent-text{flex:1}
+  .urgent-title{font-size:11px;font-weight:700;color:#7F1D1D;line-height:1.3}
+  .urgent-meta{font-size:9px;color:#B91C1C}
+  .open-btn{font-size:9px;color:var(--red);border:1px solid var(--red);
+    border-radius:4px;padding:3px 7px;white-space:nowrap;font-weight:700;
+    background:transparent;text-decoration:none;display:inline-block}
+
+  /* ── Cat filter ── */
+  #cat-filter{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;
+    padding-bottom:4px;-webkit-overflow-scrolling:touch}
+  #cat-filter::-webkit-scrollbar{display:none}
+  .cat-btn{padding:5px 10px;border-radius:14px;border:none;font-size:9px;
+    font-weight:700;white-space:nowrap;background:#E5E7EB;color:#374151;
+    transition:all .12s}
+  .cat-btn.active{background:var(--dark);color:#fff}
+
+  /* ── Deadline summary ── */
+  #deadline-grid{display:grid;grid-template-columns:repeat(3,1fr);
+    gap:6px;margin-bottom:14px}
+  .dl-card{background:#fff;border:1px solid #E5E7EB;border-radius:8px;
+    padding:8px;text-align:center}
+  .dl-num{font-size:20px;font-weight:900}
+  .dl-lbl{font-size:9px;color:#6B7280;font-weight:600}
+
+  /* ── Section header ── */
+  .sec-hdr{font-size:10px;font-weight:800;color:var(--charcoal);
+    letter-spacing:.08em;margin-bottom:6px;display:flex;align-items:center;gap:6px}
+  .sec-count{font-size:9px;color:#9CA3AF;font-weight:400}
+
+  /* ── Task card ── */
+  .task-card{border-radius:8px;padding:10px 11px;margin-bottom:6px;
+    border:1.5px solid transparent;transition:all .15s}
+  .task-card.done-card{opacity:.55}
+  .task-header{display:flex;align-items:flex-start;gap:9px}
+  .task-header input[type=checkbox]{width:15px;height:15px;margin-top:2px;
+    accent-color:var(--gold);cursor:pointer;flex-shrink:0}
+  .task-body{flex:1;cursor:pointer}
+  .task-pills{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:3px}
+  .pill{font-size:8px;font-weight:800;color:#fff;border-radius:3px;padding:1px 5px}
+  .urg-pill{font-size:8px;font-weight:700;border-radius:3px;padding:1px 5px;
+    background:rgba(255,255,255,.6)}
+  .p-meta{font-size:8px;color:#9CA3AF}
+  .task-title{font-size:11px;font-weight:700;line-height:1.35}
+  .task-deadline{font-size:9px;color:#6B7280;margin-top:2px}
+  .expand-btn{font-size:12px;color:#9CA3AF;cursor:pointer;flex-shrink:0;
+    background:none;border:none;padding:0}
+  .task-expanded{margin-top:8px;padding-top:8px;border-top:1px solid rgba(0,0,0,.08)}
+  .task-detail{font-size:10px;color:#374151;line-height:1.7;white-space:pre-line;margin-bottom:6px}
+  .task-why{font-size:10px;color:#374151;background:rgba(255,255,255,.7);
+    border-radius:5px;padding:5px 8px;margin-bottom:6px}
+  .task-link{display:inline-block;background:var(--dark);color:var(--gold);
+    font-size:10px;font-weight:700;padding:7px 14px;border-radius:6px;
+    text-decoration:none}
+
+  /* ── Check-in form ── */
+  .checkin-header{border-radius:8px;padding:12px 14px;margin-bottom:14px}
+  .checkin-eyebrow{font-size:10px;font-weight:800;letter-spacing:.1em;margin-bottom:4px}
+  .checkin-title{font-size:13px;font-weight:700}
+  .situation-box{background:#FEF3C7;border:1.5px solid var(--gold);
+    border-radius:8px;padding:12px 14px;margin-bottom:14px}
+  .situation-label{font-size:10px;font-weight:800;color:#92400E;
+    letter-spacing:.08em;margin-bottom:8px}
+  .situation-text{font-size:11px;color:#374151;line-height:1.7}
+  .do-now-box{background:#FEE2E2;border:1.5px solid var(--red);
+    border-radius:8px;padding:12px 14px;margin-bottom:14px}
+  .do-now-label{font-size:10px;font-weight:800;color:var(--red);
+    letter-spacing:.08em;margin-bottom:6px}
+  .do-now-title{font-size:13px;font-weight:800;color:#7F1D1D;margin-bottom:4px}
+  .do-now-meta{font-size:10px;color:#B91C1C;margin-bottom:8px}
+  .do-now-btn{display:inline-block;background:var(--red);color:#fff;
+    font-size:11px;font-weight:700;padding:8px 16px;border-radius:6px;
+    text-decoration:none}
+  .q-label{font-size:11px;font-weight:700;color:var(--charcoal);margin-bottom:5px;display:block}
+  .q-area{width:100%;min-height:70px;padding:8px 10px;font-size:11px;
+    border:1.5px solid #D1D5DB;border-radius:7px;resize:vertical;
+    background:#fff;color:#111;margin-bottom:12px;outline:none}
+  .q-area:focus{border-color:var(--gold)}
+  .save-btn{width:100%;padding:13px;border:none;border-radius:8px;
+    font-size:13px;font-weight:800;cursor:pointer;transition:opacity .15s}
+  .save-btn:active{opacity:.8}
+  .saved-box{margin-top:10px;background:#F0FDF4;border:1px solid var(--green);
+    border-radius:7px;padding:10px 12px}
+  .saved-label{font-size:10px;font-weight:800;color:var(--green);margin-bottom:4px}
+  .saved-item{font-size:10px;color:#374151;margin-bottom:3px}
+
+  /* ── Tomorrow box ── */
+  .tomorrow-box{background:#F5F3FF;border:1.5px solid var(--purple);
+    border-radius:8px;padding:12px 14px;margin-bottom:14px}
+  .tomorrow-label{font-size:10px;font-weight:800;color:var(--purple);
+    letter-spacing:.08em;margin-bottom:5px}
+  .tomorrow-title{font-size:12px;font-weight:700;color:var(--charcoal)}
+  .tomorrow-meta{font-size:10px;color:#6B7280;margin-top:2px}
+
+  /* ── Quick-complete list ── */
+  .qc-item{display:flex;align-items:center;gap:8px;padding:7px 10px;
+    background:#fff;border-radius:7px;border:1px solid #E5E7EB;margin-bottom:7px}
+  .qc-item input{width:15px;height:15px;accent-color:var(--gold);
+    cursor:pointer;flex-shrink:0}
+  .qc-title{font-size:11px;color:var(--charcoal);font-weight:600;line-height:1.3}
+  .qc-title.done-text{text-decoration:line-through;color:#9CA3AF;font-weight:400}
+
+  /* ── Done view ── */
+  .done-pct{text-align:center;background:#F0FDF4;border:1.5px solid var(--green);
+    border-radius:8px;padding:12px;margin-bottom:14px}
+  .done-pct-num{font-size:28px;font-weight:900;color:var(--green)}
+  .done-pct-sub{font-size:11px;color:#065F46;font-weight:700}
+  .done-item{display:flex;align-items:center;gap:9px;padding:9px 11px;
+    background:#fff;border:1px solid #E5E7EB;border-radius:7px;
+    margin-bottom:6px;opacity:.75}
+  .done-item input{width:15px;height:15px;accent-color:var(--green);
+    cursor:pointer;flex-shrink:0}
+  .done-title{font-size:11px;font-weight:600;color:#374151;
+    text-decoration:line-through;flex:1}
+  .done-cat{font-size:9px;color:#9CA3AF}
+
+  /* ── Footer bar ── */
+  #footer{position:fixed;bottom:0;left:0;right:0;background:var(--dark);
+    border-top:2px solid var(--gold);
+    padding:8px 14px calc(8px + var(--safe-bottom))}
+  #footer-label{font-size:8px;color:var(--gold);font-weight:800;
+    letter-spacing:.1em;margin-bottom:4px}
+  #footer-scroll{display:flex;gap:16px;overflow-x:auto;
+    -webkit-overflow-scrolling:touch}
+  #footer-scroll::-webkit-scrollbar{display:none}
+  .footer-item{flex-shrink:0;text-align:center}
+  .footer-date{font-size:9px;font-weight:800;color:var(--gold)}
+  .footer-task{font-size:7.5px;color:#9CA3AF;max-width:80px;
+    line-height:1.3;text-align:center}
+
+  /* ── Empty state ── */
+  .empty-state{text-align:center;padding:40px 20px;color:#6B7280}
+  .empty-icon{font-size:32px;margin-bottom:8px}
+  .empty-text{font-size:12px;font-weight:700}
+</style>
+</head>
+<body>
+
+<div id="header">
+  <div id="header-row">
+    <div>
+      <div id="header-eyebrow">IBS ACCOUNTABILITY MANAGER</div>
+      <div id="header-title">Be+Well LV 2026</div>
+    </div>
+    <div>
+      <div id="days-out">--</div>
+      <div id="days-label">DAYS OUT</div>
+    </div>
+  </div>
+  <div id="progress-row">
+    <span id="prog-text">0/0 tasks complete</span>
+    <span id="prog-pct" style="font-weight:700">0%</span>
+  </div>
+  <div id="progress-bar"><div id="progress-fill" style="width:0%"></div></div>
+  <div id="next-action-banner">
+    <div id="nab-label">NEXT ACTION — DO THIS NOW</div>
+    <div id="nab-title">Loading...</div>
+    <div id="nab-meta"></div>
+  </div>
+</div>
+
+<div id="tabs">
+  <button class="tab-btn active" onclick="setView('dashboard')">📋 TASKS</button>
+  <button class="tab-btn" onclick="setView('morning')">🌅 MORNING</button>
+  <button class="tab-btn" onclick="setView('evening')">🌙 EVENING</button>
+  <button class="tab-btn" onclick="setView('done')">✅ DONE</button>
+</div>
+
+<div id="content"></div>
+
+<div id="footer">
+  <div id="footer-label">HARD DEADLINES</div>
+  <div id="footer-scroll">
+    <div class="footer-item"><div class="footer-date">Jun 12</div><div class="footer-task">Confirm Delilah · Email student discount</div></div>
+    <div class="footer-item"><div class="footer-date">Jun 15</div><div class="footer-task">Register 3 workshops · Follow speakers</div></div>
+    <div class="footer-item"><div class="footer-date">Jun 22</div><div class="footer-task">Instagram curated · QR code ready</div></div>
+    <div class="footer-item"><div class="footer-date">Jun 24</div><div class="footer-task">Awakening tickets · Wynn app</div></div>
+    <div class="footer-item"><div class="footer-date">Jun 25</div><div class="footer-task">Tool kit packed · Gas + snacks</div></div>
+  </div>
+</div>
+
+<script>
+const TODAY = new Date('2026-06-10');
+const SHOW  = new Date('2026-06-27');
+const DAYS_OUT = Math.ceil((SHOW - TODAY)/(1000*60*60*24));
+document.getElementById('days-out').textContent = DAYS_OUT;
+
+const REG = 'https://xpressreg.net/register/bwlv0626/landing.asp';
+
+const TASKS = [
+  {id:'reg_delilah',cat:'RESERVATION',pri:1,title:'Call Delilah — confirm reservation',
+   detail:'Wynn Las Vegas · (702) 770-3300\nConfirm for Sun Jun 28 @ 8:30 PM\nParty of 2 — ask about bumping to 4\nCocktail attire required · NO PHOTO POLICY',
+   dl:'2026-06-12',dlLabel:'Jun 12 — call today',eta:'5 min',roi:'CRITICAL',
+   why:'Hardest reservation in Las Vegas. Confirm immediately.',
+   link:'tel:+17027703300',urgent:true},
+  {id:'prep_email',cat:'PREP',pri:1,title:'Email Kamira Felton — $20 student discount',
+   detail:'Email: kfelton@questex.com\nSubject: Student Discount Request — Be+Well Las Vegas 2026\nAttach: proof of recent cosmetology graduation',
+   dl:'2026-06-12',dlLabel:'Jun 12 — today',eta:'10 min',roi:'HIGH',
+   why:'Free $20. Takes 10 minutes.',link:'mailto:kfelton@questex.com',urgent:true},
+  {id:'reg_juan',cat:'REGISTRATION',pri:1,title:'Register: Juan Torres Color Workshop',
+   detail:'Sat Jun 27 · 10:00 AM–1:00 PM · Room N247\n~$199 with code EDSALON20\nRegister at: xpressreg.net/register/bwlv0626',
+   dl:'2026-06-15',dlLabel:'Jun 15 — fills fast',eta:'5 min',roi:'CRITICAL',
+   why:'Your #1 skill session. Already has a sold-out companion session.',link:REG,urgent:true},
+  {id:'reg_kell',cat:'REGISTRATION',pri:1,title:'Register: Kell Grace Updo Workshop',
+   detail:'Sat Jun 27 · 2:00–5:00 PM · Room N247\n~$199 with code EDSALON20',
+   dl:'2026-06-15',dlLabel:'Jun 15',eta:'5 min',roi:'CRITICAL',
+   why:'Bridal income stream + safety net seated service.',link:REG,urgent:true},
+  {id:'reg_presley',cat:'REGISTRATION',pri:1,title:'Register: Presley Poe Curl Cutting Workshop',
+   detail:'Sun Jun 28 · 10:00 AM–1:00 PM · Room N247\n~$199 with code EDSALON20\nBONUS: Free Gold Studio Academy online class included',
+   dl:'2026-06-15',dlLabel:'Jun 15',eta:'5 min',roi:'CRITICAL',
+   why:'Best value workshop at the show — includes free online class.',link:REG,urgent:true},
+  {id:'reg_awakening',cat:'REGISTRATION',pri:1,title:'Buy Awakening tickets — Fri Jun 26 @ 9 PM',
+   detail:'Wynn Theater · Friday June 26 · 9:00 PM\nSave 30% booking 48+ hrs in advance\nDeadline: June 24\nDress: smart casual. No flip flops.',
+   dl:'2026-06-24',dlLabel:'Jun 24 — 30% off expires',eta:'10 min',roi:'HIGH',
+   why:'30% discount expires June 24.',link:'https://www.wynnlasvegas.com/entertainment/awakening',urgent:true},
+  {id:'reg_nicole',cat:'REGISTRATION',pri:2,title:'Register: Nicole Shemwell — HeadSpa/Scalp',
+   detail:'Sat Jun 27 · 12:30–2:00 PM · Room N243\nPremium Pass class slot',
+   dl:'2026-06-20',dlLabel:'Jun 20',eta:'5 min',roi:'HIGH',
+   why:'HeadSpa = seated safety net service. Viral trend. Premium pricing.',link:REG,urgent:false},
+  {id:'reg_social',cat:'REGISTRATION',pri:2,title:'Register: Social Media That Converts — Kirsten G.',
+   detail:'Sun Jun 28 · 2:30–3:45 PM · Room N110\nPremium Pass class slot',
+   dl:'2026-06-20',dlLabel:'Jun 20',eta:'5 min',roi:'HIGH',
+   why:'Direct replacement for sold-out Savanna Boda session.',link:REG,urgent:false},
+  {id:'reg_steal',cat:'REGISTRATION',pri:2,title:'Register: Steal My Secret — Jayd Hernandez',
+   detail:'Mon Jun 29 · 12:45–2:00 PM · Room N110\nPremium Pass class slot',
+   dl:'2026-06-20',dlLabel:'Jun 20',eta:'5 min',roi:'HIGH',
+   why:'Review system = fills your book from Day 1.',link:REG,urgent:false},
+  {id:'prep_edsalon20',cat:'PREP',pri:1,title:'Save code EDSALON20 before registering workshops',
+   detail:'20% off all master classes and workshops.\nApply at xpressreg checkout. Saves ~$150 across 3 workshops.',
+   dl:'2026-06-15',dlLabel:'Before registering',eta:'1 min',roi:'HIGH',
+   why:'Saves $150. Apply before you pay.',link:null,urgent:false},
+  {id:'network_follows',cat:'NETWORKING',pri:2,title:'Follow all 5 target speakers on Instagram',
+   detail:'@juahnn — Juan Torres (Oligo Pro color)\n@kellgrace — Kell Grace (styling)\n@presleypoe — Presley Poe (curls)\n@tampawaxer — Kirsten Goetzelman (business)\n@theladypeng — Jane Pham (digital/lash)\n@brenda.amaral.hair — Brenda Amaral (education)\n\nEngage with 2 posts each — comment something specific.',
+   dl:'2026-06-15',dlLabel:'Jun 15 — follow + engage for 2 weeks',eta:'10 min',roi:'HIGH',
+   why:'They recognize your name when you introduce yourself.',link:null,urgent:false},
+  {id:'prep_app',cat:'PREP',pri:2,title:"Download Be+Well Show App + build schedule",
+   detail:"Search 'Be+Well Show' in App Store.\nAdd all registered sessions.\nEnable push notifications — real-time room change and sold-out alerts.",
+   dl:'2026-06-20',dlLabel:'Jun 20',eta:'20 min',roi:'HIGH',
+   why:'App shows real-time sold-out and room change alerts.',link:null,urgent:false},
+  {id:'research_juan',cat:'RESEARCH',pri:1,title:'Research Juan Torres + Oligo Pro education program',
+   detail:'Follow @juahnn · Watch his recent content\nGoogle: Oligo Pro education program\nKnow his work before the workshop so your intro is specific.',
+   dl:'2026-06-20',dlLabel:'Jun 20',eta:'20 min',roi:'CRITICAL',
+   why:'Showing up knowing his work = credibility. He notices.',link:null,urgent:false},
+  {id:'research_brenda',cat:'RESEARCH',pri:1,title:'Research Brenda Amaral — True Hair Education',
+   detail:'Follow @brenda.amaral.hair\nUnderstand what she teaches and how her program works.\nShe runs an education brand and hires assistant educators.',
+   dl:'2026-06-20',dlLabel:'Jun 20',eta:'20 min',roi:'CRITICAL',
+   why:'Direct mentorship + educator program target.',link:null,urgent:false},
+  {id:'research_elleebana',cat:'RESEARCH',pri:2,title:'Research Elleebana certification program',
+   detail:'Visit elleebana.com\nFind One Shot Lash Lift certification details\nNote price (~$300–400) and nearest dates to LA.',
+   dl:'2026-06-22',dlLabel:'Jun 22',eta:'20 min',roi:'HIGH',
+   why:'Walking into their booth knowing their program = serious pro.',
+   link:'https://www.elleebana.com',urgent:false},
+  {id:'research_jane',cat:'RESEARCH',pri:2,title:"Research Jane Pham / Lady Peng",
+   detail:"Follow @theladypeng · Watch her Google ranking content.\nHer session is SOLD OUT — the booth is your only access.\nKnow her work before Monday morning.",
+   dl:'2026-06-22',dlLabel:'Jun 22',eta:'20 min',roi:'HIGH',
+   why:"Sold-out session. Booth visit is your only access. Show up prepared.",link:null,urgent:false},
+  {id:'prep_intro',cat:'NETWORKING',pri:2,title:"Memorize your one-sentence introduction",
+   detail:"Script: 'Hi, I'm [Name] — I just graduated from [school] and I'm working part-time at [salon] while I prep for my license. I'm here to build relationships in color education and lash services.'\n\nPractice until effortless. Say it out loud 10 times.",
+   dl:'2026-06-22',dlLabel:'Jun 22',eta:'10 min',roi:'CRITICAL',
+   why:'First impressions cannot be undone. Have the sentence cold.',link:null,urgent:false},
+  {id:'prep_instagram',cat:'PREP',pri:2,title:'Curate Instagram — pin 9 best posts',
+   detail:'Top 9 should show: color work, blonding/foiling, any lash work, your personality.\nBrand reps and educators look at your profile the moment you introduce yourself.',
+   dl:'2026-06-22',dlLabel:'Jun 22',eta:'45 min',roi:'HIGH',
+   why:'This is your resume. Educators evaluate you on your feed.',link:null,urgent:false},
+  {id:'prep_qr',cat:'PREP',pri:2,title:'Create QR code linking to Instagram',
+   detail:'Use Beacons.ai or any free QR generator.\nLink directly to your Instagram profile.\nScreenshot to your phone lock screen.\nUse instead of paper cards.',
+   dl:'2026-06-22',dlLabel:'Jun 22',eta:'20 min',roi:'HIGH',
+   why:'Every person you meet should be able to follow you instantly.',link:null,urgent:false},
+  {id:'prep_contact',cat:'PREP',pri:3,title:'Build contact tracking sheet',
+   detail:'Google Sheets or iPhone Notes.\nColumns: Name / Brand / What we discussed / Their Instagram / Follow-up action / Deadline.\nFill in during show and immediately after each conversation.',
+   dl:'2026-06-22',dlLabel:'Jun 22',eta:'15 min',roi:'HIGH',
+   why:'Networking value dies without follow-up. This is the system.',link:null,urgent:false},
+  {id:'network_questions',cat:'NETWORKING',pri:3,title:'Memorize top questions for each target type',
+   detail:'For salon owners:\n• "What services are hardest to find qualified people for right now?"\n• "What do most new grads lack that you wish they had?"\n\nFor educators:\n• "How did you get started teaching?"\n• "Is there a path from your audience to eventually teaching alongside you?"\n\nFor brand reps:\n• "Do you have an ambassador or educator program for newly licensed professionals?"',
+   dl:'2026-06-24',dlLabel:'Jun 24',eta:'20 min',roi:'HIGH',
+   why:'Good questions are what make people remember you.',link:null,urgent:false},
+  {id:'prep_toolkit',cat:'PREP',pri:2,title:'Pack workshop tool kit',
+   detail:'COLOR KIT (Juan Torres, Sat 10AM):\n✓ Highlighting comb + rat tail comb\n✓ 6 alligator clips\n✓ 2–3 color brushes + bowls\n✓ Balayage board\n✓ Blow dryer · Gloves · 2–3 towels\n\nCUTTING KIT (Presley Poe, Sun 10AM):\n✓ Scissors · Detangling brush\n✓ Rat tail comb · 4 gator clips · Pick\n\nEXTRAS:\n✓ Portable charger (10,000mAh+)\n✓ Protein bars/snacks\n✓ Water bottle · Tote bag',
+   dl:'2026-06-25',dlLabel:'Jun 25 — night before drive',eta:'30 min',roi:'CRITICAL',
+   why:"Can't participate in workshops without tools.",link:null,urgent:false},
+  {id:'prep_outfit',cat:'PREP',pri:2,title:'Plan convention outfits + Delilah outfit',
+   detail:'Convention (3 days): comfortable shoes, professional but functional.\nDelilah (Sun night): cocktail attire required.\nElevated evening wear strongly encouraged.\nNo athletic wear, casual shorts, or flip flops at Delilah.',
+   dl:'2026-06-20',dlLabel:'Jun 20',eta:'30 min',roi:'MEDIUM',
+   why:'Delilah dress code is strictly enforced.',link:null,urgent:false},
+  {id:'prep_charger',cat:'PREP',pri:3,title:'Pack portable charger (10,000mAh+)',
+   detail:'Your phone will be photographing everything, running the show app, and sending follow-up messages all day. Battery will die without one.',
+   dl:'2026-06-25',dlLabel:'Jun 25',eta:'2 min',roi:'MEDIUM',
+   why:'Dead phone = missed connections.',link:null,urgent:false},
+  {id:'log_wynn',cat:'LOGISTICS',pri:3,title:'Download Wynn app — mobile check-in',
+   detail:"Search 'Wynn Las Vegas' in App Store.\nMobile room key + room service + spa booking.\nCheck in before arrival to skip the front desk.",
+   dl:'2026-06-24',dlLabel:'Jun 24',eta:'10 min',roi:'LOW',
+   why:'Skip the check-in line.',link:'https://www.wynnlasvegas.com',urgent:false},
+  {id:'log_gas',cat:'LOGISTICS',pri:3,title:'Fill gas + check tires before Friday drive',
+   detail:'LA to Las Vegas = ~270 miles on I-15 N.\nFill up in LA — cheaper than at the state line.\nCheck tire pressure. Bring a phone mount.',
+   dl:'2026-06-25',dlLabel:'Jun 25',eta:'20 min',roi:'MEDIUM',
+   why:'',link:null,urgent:false},
+  {id:'log_cvs',cat:'LOGISTICS',pri:3,title:'CVS run — stock hotel room before leaving LA',
+   detail:'Buy: breakfast bars, nuts, fruit, electrolyte packets, sunscreen, toiletries.\nSaves $40–60 vs buying at the Wynn gift shop.',
+   dl:'2026-06-25',dlLabel:'Jun 25',eta:'20 min',roi:'MEDIUM',
+   why:'Hotel snack prices are 3x retail.',link:null,urgent:false},
+];
+
+const CAT_ORDER = ['REGISTRATION','RESERVATION','RESEARCH','NETWORKING','PREP','LOGISTICS'];
+const CAT_ICONS = {REGISTRATION:'📝',RESERVATION:'🍽️',PREP:'🎒',RESEARCH:'🔍',NETWORKING:'🤝',LOGISTICS:'🚗'};
+const ROI_COLORS = {CRITICAL:'#DC2626',HIGH:'#B8952A',MEDIUM:'#6B7280',LOW:'#9CA3AF'};
+const URG_COLORS = {
+  overdue:{bg:'#FEE2E2',border:'#DC2626',text:'#7F1D1D',label:'ACT NOW'},
+  critical:{bg:'#FEF3C7',border:'#D97706',text:'#78350F',label:'THIS WEEK'},
+  soon:{bg:'#FEF9C3',border:'#CA8A04',text:'#713F12',label:'COMING UP'},
+  normal:{bg:'#F0FDF4',border:'#16A34A',text:'#14532D',label:'ON TRACK'},
+};
+
+// ── State ──
+let completed = JSON.parse(localStorage.getItem('ibs_completed') || '{}');
+let morningData = JSON.parse(localStorage.getItem('ibs_morning') || 'null');
+let eveningData = JSON.parse(localStorage.getItem('ibs_evening') || 'null');
+let currentView = 'dashboard';
+let filterCat = 'ALL';
+let expandedTask = null;
+
+function daysUntil(ds){
+  return Math.ceil((new Date(ds) - TODAY)/(1000*60*60*24));
+}
+function urgency(ds){
+  const d = daysUntil(ds);
+  if(d<=2) return 'overdue';
+  if(d<=7) return 'critical';
+  if(d<=14) return 'soon';
+  return 'normal';
+}
+function save(){
+  localStorage.setItem('ibs_completed', JSON.stringify(completed));
+}
+function incomplete(){ return TASKS.filter(t=>!completed[t.id]); }
+function done(){ return TASKS.filter(t=>completed[t.id]); }
+function pct(){ return Math.round(done().length/TASKS.length*100); }
+function nextTask(){
+  return incomplete().sort((a,b)=>a.pri-b.pri||daysUntil(a.dl)-daysUntil(b.dl))[0];
+}
+function urgent(){
+  return incomplete().filter(t=>t.urgent||urgency(t.dl)==='overdue'||urgency(t.dl)==='critical');
+}
+
+function updateHeader(){
+  const p = pct();
+  document.getElementById('prog-text').textContent = `${done().length}/${TASKS.length} tasks complete`;
+  document.getElementById('prog-pct').textContent = p+'%';
+  document.getElementById('prog-pct').style.color = p>=80?'#4ADE80':p>=50?'#B8952A':'#F87171';
+  document.getElementById('progress-fill').style.width = p+'%';
+  document.getElementById('progress-fill').style.background = p>=80?'#4ADE80':p>=50?'#B8952A':'#F87171';
+  const n = nextTask();
+  if(n){
+    document.getElementById('nab-title').textContent = n.title;
+    document.getElementById('nab-meta').textContent = `Due ${n.dlLabel} · ${n.eta} · ROI: ${n.roi}`;
+  }
+}
+
+function setView(v){
+  currentView = v;
+  document.querySelectorAll('.tab-btn').forEach((b,i)=>{
+    b.classList.toggle('active', ['dashboard','morning','evening','done'][i]===v);
+  });
+  render();
+}
+
+function toggleTask(id){
+  completed[id] = !completed[id];
+  save();
+  updateHeader();
+  render();
+}
+function toggleExpand(id){
+  expandedTask = expandedTask===id ? null : id;
+  render();
+}
+function setCat(c){
+  filterCat = c;
+  render();
+}
+
+function taskCardHTML(task){
+  const done_ = !!completed[task.id];
+  const u = urgency(task.dl);
+  const uc = URG_COLORS[u];
+  const exp = expandedTask === task.id;
+  return `
+  <div class="task-card${done_?' done-card':''}" style="background:${done_?'#fff':uc.bg};border-color:${done_?'#E5E7EB':uc.border}">
+    <div class="task-header">
+      <input type="checkbox" ${done_?'checked':''} onchange="toggleTask('${task.id}')">
+      <div class="task-body" onclick="toggleExpand('${task.id}')">
+        <div class="task-pills">
+          <span class="pill" style="background:${ROI_COLORS[task.roi]}">${task.roi}</span>
+          <span class="urg-pill" style="color:${uc.text}">${uc.label}</span>
+          <span class="p-meta">P${task.pri} · ${task.eta}</span>
+        </div>
+        <div class="task-title" style="color:${done_?'#9CA3AF':'#1F2937'};text-decoration:${done_?'line-through':'none'}">${task.title}</div>
+        <div class="task-deadline">📅 Due ${task.dlLabel}</div>
+      </div>
+      <button class="expand-btn" onclick="toggleExpand('${task.id}')">${exp?'▲':'▼'}</button>
+    </div>
+    ${exp?`
+    <div class="task-expanded" style="border-top-color:${uc.border}50">
+      <div class="task-detail">${task.detail.replace(/</g,'&lt;')}</div>
+      ${task.why?`<div class="task-why"><b style="color:${ROI_COLORS[task.roi]}">Why: </b>${task.why}</div>`:''}
+      ${task.link?`<a class="task-link" href="${task.link}" target="_blank">Open → ${task.link.replace('https://','').replace('tel:','').split('/')[0]}</a>`:''}
+    </div>`:''
+    }
+  </div>`;
+}
+
+function renderDashboard(){
+  const inc = incomplete();
+  const urg = urgent();
+  const filtered = (filterCat==='ALL' ? inc : inc.filter(t=>t.category===filterCat||t.cat===filterCat));
+
+  // build grouped
+  let grouped = {};
+  CAT_ORDER.forEach(cat=>{
+    const items = filtered.filter(t=>(t.cat||t.category)===cat);
+    if(items.length) grouped[cat]=items;
+  });
+
+  const thisWeek = inc.filter(t=>daysUntil(t.dl)<=7).length;
+  const nextWeek = inc.filter(t=>daysUntil(t.dl)>7&&daysUntil(t.dl)<=14).length;
+  const later = inc.filter(t=>daysUntil(t.dl)>14).length;
+
+  let html = '';
+
+  // Urgent block
+  if(urg.length){
+    html += `<div class="urgent-block">
+      <div class="urgent-label">⚠️ ${urg.length} URGENT — ACT THIS WEEK</div>`;
+    urg.forEach(t=>{
+      html += `<div class="urgent-row">
+        <input type="checkbox" ${completed[t.id]?'checked':''} onchange="toggleTask('${t.id}')">
+        <div class="urgent-text">
+          <div class="urgent-title">${t.title}</div>
+          <div class="urgent-meta">Due ${t.dlLabel} · ${t.eta}</div>
+        </div>
+        ${t.link?`<a class="open-btn" href="${t.link}" target="_blank">OPEN →</a>`:''}
+      </div>`;
+    });
+    html += '</div>';
+  }
+
+  // Cat filter
+  html += '<div id="cat-filter">';
+  ['ALL',...CAT_ORDER].forEach(cat=>{
+    html += `<button class="cat-btn${filterCat===cat?' active':''}" onclick="setCat('${cat}')">${cat==='ALL'?'ALL':`${CAT_ICONS[cat]} ${cat}`}</button>`;
+  });
+  html += '</div>';
+
+  // Deadline grid
+  html += `<div id="deadline-grid">
+    <div class="dl-card"><div class="dl-num" style="color:#DC2626">${thisWeek}</div><div class="dl-lbl">This Week</div></div>
+    <div class="dl-card"><div class="dl-num" style="color:#D97706">${nextWeek}</div><div class="dl-lbl">Next Week</div></div>
+    <div class="dl-card"><div class="dl-num" style="color:#16A34A">${later}</div><div class="dl-lbl">Later</div></div>
+  </div>`;
+
+  // Groups
+  Object.entries(grouped).forEach(([cat,tasks])=>{
+    html += `<div class="sec-hdr">${CAT_ICONS[cat]} ${cat} <span class="sec-count">(${tasks.length} remaining)</span></div>`;
+    tasks.sort((a,b)=>a.pri-b.pri||daysUntil(a.dl)-daysUntil(b.dl)).forEach(t=>{
+      html += taskCardHTML(t);
+    });
+  });
+
+  if(!filtered.length){
+    html += `<div class="empty-state"><div class="empty-icon">✅</div><div class="empty-text">All ${filterCat==='ALL'?'':filterCat+' '}tasks complete.</div></div>`;
+  }
+
+  return html;
+}
+
+function renderMorning(){
+  const n = nextTask();
+  const d = done();
+  const inc = incomplete();
+  const urg = urgent();
+  const p = pct();
+  const today = new Date().toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'});
+  const saved = morningData && morningData.date === today;
+
+  let html = `
+  <div class="checkin-header" style="background:var(--dark)">
+    <div class="checkin-eyebrow" style="color:var(--gold)">MORNING CHECK-IN · ${today}</div>
+    <div class="checkin-title" style="color:#fff">${DAYS_OUT} days until Be+Well Las Vegas</div>
+  </div>
+  <div class="situation-box">
+    <div class="situation-label">📊 YOUR SITUATION RIGHT NOW</div>
+    <div class="situation-text">
+      <b>${d.length}</b> of <b>${TASKS.length}</b> tasks complete (${p}%)<br>
+      <b style="color:var(--red)">${urg.length}</b> tasks need action this week<br>
+      <b>${inc.filter(t=>daysUntil(t.dl)<=3).length}</b> tasks due in 3 days or less
+    </div>
+  </div>`;
+
+  if(n){
+    html += `<div class="do-now-box">
+      <div class="do-now-label">⚡ DO THIS FIRST — RIGHT NOW</div>
+      <div class="do-now-title">${n.title}</div>
+      <div class="do-now-meta">Due ${n.dlLabel} · Takes ${n.eta} · ROI: ${n.roi}</div>
+      ${n.link?`<a class="do-now-btn" href="${n.link}" target="_blank">Open Now →</a>`:''}
+    </div>`;
+  }
+
+  const qs = [
+    {k:'task',q:'What IBS task am I completing today?',ph:'e.g. Register for Juan Torres workshop, research Brenda Amaral...'},
+    {k:'registrations',q:'Which registrations are still incomplete?',ph:'e.g. Juan Torres ✗, Kell Grace ✓, Presley Poe ✗...'},
+    {k:'deadlines',q:'What deadlines are approaching?',ph:'e.g. Delilah confirmation due Jun 12, student discount due Jun 12...'},
+    {k:'action',q:'What is the single highest ROI action in the next 30 minutes?',ph:'Be specific — register for a class, send the discount email, follow speakers on Instagram...'},
+  ];
+
+  const vals = JSON.parse(localStorage.getItem('ibs_morning_form') || '{}');
+  qs.forEach(({k,q,ph})=>{
+    html += `<label class="q-label">${q}</label>
+    <textarea class="q-area" id="m_${k}" placeholder="${ph}" oninput="saveMorningForm()">${vals[k]||''}</textarea>`;
+  });
+
+  html += `<button class="save-btn" style="background:var(--dark);color:var(--gold)" onclick="submitMorning()">Save Morning Check-In</button>`;
+
+  if(saved){
+    html += `<div class="saved-box">
+      <div class="saved-label">✓ SAVED · ${morningData.date}</div>
+      ${Object.entries(morningData).filter(([k])=>k!=='date'&&morningData[k]).map(([k,v])=>`<div class="saved-item"><b style="text-transform:capitalize">${k}:</b> ${v}</div>`).join('')}
+    </div>`;
+  }
+  return html;
+}
+
+function renderEvening(){
+  const n = nextTask();
+  const today = new Date().toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'});
+  const saved = eveningData && eveningData.date === today;
+  const urgentList = urgent().slice(0,6);
+
+  let html = `
+  <div class="checkin-header" style="background:#1F1035">
+    <div class="checkin-eyebrow" style="color:var(--gold)">EVENING REVIEW · ${today}</div>
+    <div class="checkin-title" style="color:#fff">End of day accountability check</div>
+  </div>`;
+
+  if(n){
+    html += `<div class="tomorrow-box">
+      <div class="tomorrow-label">🌅 TOMORROW'S FIRST TASK</div>
+      <div class="tomorrow-title">${n.title}</div>
+      <div class="tomorrow-meta">Due ${n.dlLabel} · ${n.eta} · ROI: ${n.roi}</div>
+    </div>`;
+  }
+
+  const qs = [
+    {k:'done_',q:'What IBS tasks did I complete today?',ph:'List everything you completed — registrations, research, prep tasks...'},
+    {k:'remaining',q:'What remains unfinished?',ph:'Be honest. What did not get done and why?'},
+    {k:'tomorrow',q:"What is tomorrow's highest priority task?",ph:'One specific task. What will you do first tomorrow morning?'},
+  ];
+  const vals = JSON.parse(localStorage.getItem('ibs_evening_form') || '{}');
+  qs.forEach(({k,q,ph})=>{
+    html += `<label class="q-label">${q}</label>
+    <textarea class="q-area" id="e_${k}" placeholder="${ph}" oninput="saveEveningForm()">${vals[k]||''}</textarea>`;
+  });
+
+  if(urgentList.length){
+    html += `<div style="font-size:11px;font-weight:700;color:var(--charcoal);margin-bottom:8px">Quick complete — mark tasks done tonight:</div>`;
+    urgentList.forEach(t=>{
+      html += `<div class="qc-item">
+        <input type="checkbox" ${completed[t.id]?'checked':''} onchange="toggleTask('${t.id}')">
+        <div class="qc-title${completed[t.id]?' done-text':''}">${t.title}</div>
+      </div>`;
+    });
+    html += '<div style="margin-bottom:12px"></div>';
+  }
+
+  html += `<button class="save-btn" style="background:#1F1035;color:var(--gold)" onclick="submitEvening()">Save Evening Review</button>`;
+
+  if(saved){
+    html += `<div class="saved-box">
+      <div class="saved-label">✓ SAVED · ${eveningData.date}</div>
+      ${Object.entries(eveningData).filter(([k])=>k!=='date'&&eveningData[k]).map(([k,v])=>`<div class="saved-item"><b style="text-transform:capitalize">${k.replace('done_','done').replace('_',' ')}:</b> ${v}</div>`).join('')}
+    </div>`;
+  }
+  return html;
+}
+
+function renderDone(){
+  const d = done();
+  const p = pct();
+  let html = `<div class="done-pct">
+    <div class="done-pct-num">${p}%</div>
+    <div class="done-pct-sub">PREP COMPLETE · ${d.length}/${TASKS.length} tasks</div>
+  </div>`;
+  if(!d.length){
+    html += `<div class="empty-state"><div class="empty-icon">📋</div><div class="empty-text">No completed tasks yet. Go finish something.</div></div>`;
+  } else {
+    d.forEach(t=>{
+      html += `<div class="done-item">
+        <input type="checkbox" checked onchange="toggleTask('${t.id}')">
+        <div style="flex:1">
+          <div class="done-title">${t.title}</div>
+          <div class="done-cat">${CAT_ICONS[t.cat||'PREP']} ${t.cat} · ROI: ${t.roi}</div>
+        </div>
+        <span style="font-size:16px">✅</span>
+      </div>`;
+    });
+  }
+  return html;
+}
+
+function saveMorningForm(){
+  const vals = {};
+  ['task','registrations','deadlines','action'].forEach(k=>{
+    const el = document.getElementById('m_'+k);
+    if(el) vals[k] = el.value;
+  });
+  localStorage.setItem('ibs_morning_form', JSON.stringify(vals));
+}
+function saveEveningForm(){
+  const vals = {};
+  ['done_','remaining','tomorrow'].forEach(k=>{
+    const el = document.getElementById('e_'+k);
+    if(el) vals[k] = el.value;
+  });
+  localStorage.setItem('ibs_evening_form', JSON.stringify(vals));
+}
+function submitMorning(){
+  const today = new Date().toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'});
+  const vals = JSON.parse(localStorage.getItem('ibs_morning_form')||'{}');
+  morningData = {...vals, date:today};
+  localStorage.setItem('ibs_morning', JSON.stringify(morningData));
+  render();
+}
+function submitEvening(){
+  const today = new Date().toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'});
+  const vals = JSON.parse(localStorage.getItem('ibs_evening_form')||'{}');
+  eveningData = {...vals, date:today};
+  localStorage.setItem('ibs_evening', JSON.stringify(eveningData));
+  render();
+}
+
+function render(){
+  let html = '';
+  if(currentView==='dashboard') html = renderDashboard();
+  else if(currentView==='morning') html = renderMorning();
+  else if(currentView==='evening') html = renderEvening();
+  else if(currentView==='done') html = renderDone();
+  document.getElementById('content').innerHTML = html;
+  updateHeader();
+}
+
+render();
+</script>
+</body>
+</html>
